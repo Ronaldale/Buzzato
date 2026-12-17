@@ -1,49 +1,135 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buzzato — Inventario Heladería</title>
+
+  <!-- Icono de pestaña y pantalla de inicio (sube la imagen como logo.png) -->
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: '#38bdf8'
-          }
-        }
-      }
+
+  <style>
+    :root {
+      /* MODO DIURNO (Basado en la imagen) */
+      --bg-main: #F5EEDB;
+      --bg-card: #FCF9F2;
+      --bg-header: #EFE5CC;
+      --bg-input: #FFFFFF;
+      --border: #DFD5BC;
+      --text-main: #3A341C;
+      --text-muted: #6E6544;
+      --accent: #6B602F;
+      --accent-hover: #574E25;
+      --accent-text: #F5EEDB;
+      --badge-bg: #E6DAC0;
+      --chart-grid: #DFD5BC;
     }
-  </script>
+
+    html.dark {
+      /* MODO NOCTURNO (Grises y Beige) */
+      --bg-main: #1C1B19;
+      --bg-card: #262522;
+      --bg-header: #201F1C;
+      --bg-input: #171614;
+      --border: #3D3A33;
+      --text-main: #EAE2CE;
+      --text-muted: #B0A68F;
+      --accent: #D6C7A3;
+      --accent-hover: #E5D9BB;
+      --accent-text: #1C1B19;
+      --badge-bg: #36332C;
+      --chart-grid: #3D3A33;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .theme-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .theme-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .theme-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .theme-muted {
+      color: var(--text-muted);
+    }
+
+    .theme-btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .theme-btn-accent:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .theme-btn-soft {
+      background-color: var(--badge-bg);
+      color: var(--text-main);
+    }
+
+    .theme-btn-soft:hover {
+      filter: brightness(0.95);
+    }
+
+    .theme-divider > :not([hidden]) ~ :not([hidden]) {
+      border-top: 1px solid var(--border);
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <span class="text-2xl">🍦</span>
+  <header class="sticky top-0 z-30 theme-header backdrop-blur px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="logo.png" alt="Buzzato Logo" class="w-9 h-9 rounded-full object-cover border border-[var(--border)] bg-[#F5EEDB]" />
       <div>
-        <h1 class="font-bold text-lg leading-tight">Buzzato</h1>
-        <p class="text-xs text-slate-400">Control de Inventario</p>
+        <h1 class="font-bold text-lg leading-tight" style="color: var(--accent);">Buzzato</h1>
+        <p class="text-xs theme-muted">Control de Inventario</p>
       </div>
     </div>
-    <button onclick="cargarTodo()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
-      ↻ Actualizar
-    </button>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-tema" onclick="toggleTema()" class="px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-medium transition" title="Cambiar tema">
+        🌙 Nocturno
+      </button>
+      <button onclick="cargarTodo()" class="px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-medium transition">
+        ↻ Actualizar
+      </button>
+    </div>
   </header>
 
   <!-- Navegación -->
-  <nav class="bg-slate-900 border-b border-slate-800 px-2 py-2 flex gap-1 overflow-x-auto text-sm sticky top-[61px] z-20">
-    <button data-tab="inventario" class="tab-btn px-3 py-1.5 rounded-lg font-medium bg-sky-600 text-white whitespace-nowrap">📦 Inventario</button>
-    <button data-tab="alertas" class="tab-btn px-3 py-1.5 rounded-lg font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap">
+  <nav class="theme-header px-2 py-2 flex gap-1.5 overflow-x-auto text-sm sticky top-[61px] z-20">
+    <button data-tab="inventario" class="tab-btn px-3 py-1.5 rounded-lg font-medium theme-btn-accent whitespace-nowrap">📦 Inventario</button>
+    <button data-tab="alertas" class="tab-btn px-3 py-1.5 rounded-lg font-medium theme-muted hover:opacity-80 whitespace-nowrap">
       🚨 Alertas <span id="badge-alertas" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-red-600 text-white hidden">0</span>
     </button>
-    <button data-tab="reportes" class="tab-btn px-3 py-1.5 rounded-lg font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap">📊 Rotación</button>
-    <button data-tab="admin" class="tab-btn px-3 py-1.5 rounded-lg font-medium text-slate-300 hover:bg-slate-800 whitespace-nowrap">⚙️ Admin</button>
+    <button data-tab="reportes" class="tab-btn px-3 py-1.5 rounded-lg font-medium theme-muted hover:opacity-80 whitespace-nowrap">📊 Rotación</button>
+    <button data-tab="admin" class="tab-btn px-3 py-1.5 rounded-lg font-medium theme-muted hover:opacity-80 whitespace-nowrap">⚙️ Admin</button>
   </nav>
 
   <!-- Contenido Principal -->
@@ -56,7 +142,7 @@
     <section id="tab-inventario" class="space-y-4">
       <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
         <input id="buscador" type="text" placeholder="Buscar insumo..." oninput="renderInventario()"
-          class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm w-full sm:w-64 focus:outline-none focus:border-sky-500" />
+          class="theme-input rounded-xl px-3 py-2 text-sm w-full sm:w-64" />
         <div id="filtros-categoria" class="flex gap-1.5 overflow-x-auto pb-1"></div>
       </div>
 
@@ -67,7 +153,7 @@
     <section id="tab-alertas" class="hidden space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-semibold">Lista de Compras Sugerida</h2>
-        <button onclick="copiarListaCompras()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-medium">
+        <button onclick="copiarListaCompras()" class="px-3 py-1.5 rounded-lg theme-btn-accent text-xs font-medium">
           📋 Copiar lista
         </button>
       </div>
@@ -78,7 +164,7 @@
     <section id="tab-reportes" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-base font-semibold">Consumo / Salidas por Periodo</h2>
-        <select id="periodo-reporte" onchange="renderReportes()" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-sm">
+        <select id="periodo-reporte" onchange="renderReportes()" class="theme-input rounded-xl px-3 py-1.5 text-sm">
           <option value="7">Última semana (7 días)</option>
           <option value="15">Última quincena (15 días)</option>
           <option value="30" selected>Último mes (30 días)</option>
@@ -86,13 +172,13 @@
         </select>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div class="theme-card rounded-2xl p-4">
         <canvas id="chart-rotacion" height="120"></canvas>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <div class="theme-card rounded-2xl overflow-hidden">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-800/70 text-slate-300 text-xs uppercase">
+          <thead class="theme-btn-soft text-xs uppercase">
             <tr>
               <th class="px-4 py-2.5">Insumo</th>
               <th class="px-4 py-2.5">Categoría</th>
@@ -100,7 +186,7 @@
               <th class="px-4 py-2.5 text-right">Prom. Diario</th>
             </tr>
           </thead>
-          <tbody id="tabla-reportes" class="divide-y divide-slate-800"></tbody>
+          <tbody id="tabla-reportes" class="theme-divider"></tbody>
         </table>
       </div>
     </section>
@@ -108,44 +194,44 @@
     <!-- TAB: ADMIN (CRUD Completo) -->
     <section id="tab-admin" class="hidden space-y-6">
       <!-- Nuevo / Editar Insumo -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="theme-card rounded-2xl p-4 space-y-3">
         <h3 class="font-semibold text-sm" id="titulo-form-insumo">➕ Agregar Insumo</h3>
         <form id="form-insumo" onsubmit="guardarInsumo(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
           <input type="hidden" id="insumo-id" />
           <input id="insumo-nombre" required placeholder="Nombre (ej. Helado Chocolate)"
-            class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+            class="lg:col-span-2 theme-input rounded-xl px-3 py-2 text-sm" />
           <select id="insumo-categoria" required
-            class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm"></select>
+            class="theme-input rounded-xl px-3 py-2 text-sm"></select>
           <input id="insumo-unidad" required placeholder="Unidad (L, Kg, Und)"
-            class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+            class="theme-input rounded-xl px-3 py-2 text-sm" />
           <input id="insumo-stock" type="number" step="0.01" min="0" required placeholder="Stock actual"
-            class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+            class="theme-input rounded-xl px-3 py-2 text-sm" />
           <input id="insumo-minimo" type="number" step="0.01" min="0.01" required placeholder="Stock mínimo"
-            class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+            class="theme-input rounded-xl px-3 py-2 text-sm" />
           <div class="sm:col-span-2 lg:col-span-6 flex gap-2">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-medium">Guardar Insumo</button>
-            <button type="button" onclick="resetFormInsumo()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Guardar Insumo</button>
+            <button type="button" onclick="resetFormInsumo()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Cancelar</button>
           </div>
         </form>
       </div>
 
       <!-- Categorías -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="theme-card rounded-2xl p-4 space-y-3">
         <h3 class="font-semibold text-sm">🏷️ Categorías</h3>
         <form onsubmit="guardarCategoria(event)" class="flex flex-wrap gap-2">
-          <input id="cat-icono" value="📦" maxlength="4" class="w-16 text-center bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-sm" />
-          <input id="cat-nombre" required placeholder="Nueva categoría (ej. Frutas)" class="flex-1 min-w-[160px] bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Agregar</button>
+          <input id="cat-icono" value="📦" maxlength="4" class="w-16 text-center theme-input rounded-xl px-2 py-2 text-sm" />
+          <input id="cat-nombre" required placeholder="Nueva categoría (ej. Frutas)" class="flex-1 min-w-[160px] theme-input rounded-xl px-3 py-2 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Agregar</button>
         </form>
         <div id="lista-categorias-admin" class="flex flex-wrap gap-2"></div>
       </div>
 
       <!-- Historial de Movimientos -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="theme-card rounded-2xl p-4 space-y-3">
         <h3 class="font-semibold text-sm">🕒 Últimos Movimientos</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-800/70 text-slate-300 uppercase">
+            <thead class="theme-btn-soft uppercase">
               <tr>
                 <th class="px-3 py-2">Fecha</th>
                 <th class="px-3 py-2">Insumo</th>
@@ -156,7 +242,7 @@
                 <th class="px-3 py-2 text-right">Acción</th>
               </tr>
             </thead>
-            <tbody id="tabla-movimientos" class="divide-y divide-slate-800"></tbody>
+            <tbody id="tabla-movimientos" class="theme-divider"></tbody>
           </table>
         </div>
       </div>
@@ -164,31 +250,52 @@
   </main>
 
   <!-- Modal Conteo / Entrada -->
-  <div id="modal-mov" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-sm space-y-4">
+  <div id="modal-mov" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
+    <div class="theme-card rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
       <div>
         <h3 id="modal-titulo" class="font-bold text-base"></h3>
-        <p id="modal-sub" class="text-xs text-slate-400"></p>
+        <p id="modal-sub" class="text-xs theme-muted"></p>
       </div>
       <form onsubmit="confirmarMovimiento(event)" class="space-y-3">
         <input type="hidden" id="mov-insumo-id" />
         <input type="hidden" id="mov-tipo" />
         <div>
-          <label id="mov-label" class="block text-xs text-slate-300 mb-1"></label>
+          <label id="mov-label" class="block text-xs theme-muted mb-1"></label>
           <input id="mov-cantidad" type="number" step="0.01" min="0" required
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-lg font-semibold focus:outline-none focus:border-sky-500" />
+            class="w-full theme-input rounded-xl px-3 py-2.5 text-lg font-semibold" />
         </div>
         <input id="mov-nota" placeholder="Nota opcional..."
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" />
+          class="w-full theme-input rounded-xl px-3 py-2 text-sm" />
         <div class="flex gap-2 justify-end">
-          <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-sm">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-medium">Guardar</button>
+          <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Guardar</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
+    // Tema Diurno / Nocturno
+    function aplicarTemaInicial() {
+      const guardado = localStorage.getItem('buzzato_tema');
+      const esOscuro = guardado === 'dark';
+      document.documentElement.classList.toggle('dark', esOscuro);
+      actualizarBotonTema(esOscuro);
+    }
+
+    function toggleTema() {
+      const esOscuro = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('buzzato_tema', esOscuro ? 'dark' : 'light');
+      actualizarBotonTema(esOscuro);
+      if (chartInstance) renderReportes();
+    }
+
+    function actualizarBotonTema(esOscuro) {
+      document.getElementById('btn-tema').textContent = esOscuro ? '☀️ Diurno' : '🌙 Nocturno';
+    }
+
+    aplicarTemaInicial();
+
     // Conexión a Supabase (Proyecto Buzzato)
     const SUPABASE_URL = 'https://jclgzqszjzpqmrrjhowo.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_7dwGcQZua4D-42ENa-NDoQ_0Qinm-8f';
@@ -200,20 +307,18 @@
     let categoriaActiva = 'todas';
     let chartInstance = null;
 
-    // Utilidad Toast
     function notify(msg, ok = true) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg ${ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`;
+      el.className = `fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg ${ok ? 'bg-[#6B602F] text-[#F5EEDB]' : 'bg-red-700 text-white'}`;
       setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
-    // Color dinámico del semáforo (verde -> amarillo -> rojo)
+    // Semáforo continuo (rojo -> amarillo -> verde)
     function colorSemaforo(pct) {
       const clamped = Math.max(0, Math.min(200, pct));
-      // 0% -> 0 (rojo), 100% -> 45 (amarillo/naranja), 200% -> 130 (verde)
       const hue = clamped <= 100 ? (clamped * 0.45) : 45 + ((clamped - 100) * 0.85);
-      return `hsl(${hue}, 85%, 50%)`;
+      return `hsl(${hue}, 78%, 45%)`;
     }
 
     // Tabs
@@ -221,11 +326,11 @@
       btn.addEventListener('click', () => {
         const tab = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach(b => {
-          b.classList.remove('bg-sky-600', 'text-white');
-          b.classList.add('text-slate-300');
+          b.classList.remove('theme-btn-accent');
+          b.classList.add('theme-muted');
         });
-        btn.classList.add('bg-sky-600', 'text-white');
-        btn.classList.remove('text-slate-300');
+        btn.classList.add('theme-btn-accent');
+        btn.classList.remove('theme-muted');
 
         ['inventario', 'alertas', 'reportes', 'admin'].forEach(t => {
           document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
@@ -258,8 +363,8 @@
 
     function renderFiltrosCategoria() {
       const cont = document.getElementById('filtros-categoria');
-      cont.innerHTML = `<button onclick="filtrarCat('todas')" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap ${categoriaActiva === 'todas' ? 'bg-sky-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-300'}">Todas</button>` +
-        categorias.map(c => `<button onclick="filtrarCat(${c.id})" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap ${categoriaActiva === c.id ? 'bg-sky-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-300'}">${c.icono} ${c.nombre}</button>`).join('');
+      cont.innerHTML = `<button onclick="filtrarCat('todas')" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap ${categoriaActiva === 'todas' ? 'theme-btn-accent' : 'theme-btn-soft'}">Todas</button>` +
+        categorias.map(c => `<button onclick="filtrarCat(${c.id})" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap ${categoriaActiva === c.id ? 'theme-btn-accent' : 'theme-btn-soft'}">${c.icono} ${c.nombre}</button>`).join('');
 
       const sel = document.getElementById('insumo-categoria');
       sel.innerHTML = categorias.map(c => `<option value="${c.id}">${c.icono} ${c.nombre}</option>`).join('');
@@ -280,7 +385,7 @@
       );
 
       if (!filtrados.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-500 text-sm">No hay insumos registrados aún. Ve a <b>⚙️ Admin</b> para agregar el primero.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-10 theme-muted text-sm">No hay insumos registrados aún. Ve a <b>⚙️ Admin</b> para agregar el primero.</div>`;
         return;
       }
 
@@ -289,35 +394,35 @@
         const color = colorSemaforo(pct);
         const barWidth = Math.min(100, Math.max(4, pct / 2));
         return `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="theme-card rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-xs text-slate-400">${i.icono || '📦'} ${i.categoria || 'Sin categoría'}</span>
+              <span class="text-xs theme-muted">${i.icono || '📦'} ${i.categoria || 'Sin categoría'}</span>
               <h3 class="font-semibold text-base leading-tight">${i.nombre}</h3>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold text-slate-950" style="background:${color}">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold text-white" style="background:${color}">
               ${pct.toFixed(0)}%
             </span>
           </div>
 
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span class="text-slate-300 font-medium">${i.stock_actual} ${i.unidad}</span>
-              <span class="text-slate-500">Mín: ${i.stock_minimo} ${i.unidad}</span>
+              <span class="font-medium">${i.stock_actual} ${i.unidad}</span>
+              <span class="theme-muted">Mín: ${i.stock_minimo} ${i.unidad}</span>
             </div>
-            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: var(--badge-bg)">
               <div class="h-full rounded-full transition-all duration-300" style="width:${barWidth}%; background:${color}"></div>
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-1.5 pt-1">
-            <button onclick="abrirModal(${i.id}, 'conteo')" class="px-2 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 text-xs font-medium">
+            <button onclick="abrirModal(${i.id}, 'conteo')" class="px-2 py-1.5 rounded-lg theme-btn-accent text-xs font-medium">
               Contar
             </button>
-            <button onclick="abrirModal(${i.id}, 'entrada')" class="px-2 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-xs font-medium">
+            <button onclick="abrirModal(${i.id}, 'entrada')" class="px-2 py-1.5 rounded-lg theme-btn-soft text-xs font-medium">
               + Entrada
             </button>
-            <button onclick="editarInsumo(${i.id})" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">
+            <button onclick="editarInsumo(${i.id})" class="px-2 py-1.5 rounded-lg theme-btn-soft text-xs font-medium opacity-85">
               Editar
             </button>
           </div>
@@ -335,7 +440,7 @@
 
       const cont = document.getElementById('lista-alertas');
       if (!alertas.length) {
-        cont.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-emerald-400 text-sm">✅ Todo el inventario está en nivel óptimo.</div>`;
+        cont.innerHTML = `<div class="theme-card rounded-2xl p-6 text-center text-sm font-medium" style="color: var(--accent)">✅ Todo el inventario está en nivel óptimo.</div>`;
         return;
       }
 
@@ -343,15 +448,15 @@
         const esCritico = i.estado === 'critico';
         const color = colorSemaforo(Number(i.porcentaje_vs_minimo || 0));
         return `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div class="theme-card rounded-xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
             <div>
-              <p class="font-medium text-sm">${i.nombre} <span class="text-xs text-slate-500">(${i.categoria || ''})</span></p>
-              <p class="text-xs text-slate-400">Stock: <b>${i.stock_actual}</b> / Mín: ${i.stock_minimo} ${i.unidad} — ${esCritico ? 'PEDIR URGENTE' : 'Próximo a agotarse'}</p>
+              <p class="font-medium text-sm">${i.nombre} <span class="text-xs theme-muted">(${i.categoria || ''})</span></p>
+              <p class="text-xs theme-muted">Stock: <b>${i.stock_actual}</b> / Mín: ${i.stock_minimo} ${i.unidad} — ${esCritico ? 'PEDIR URGENTE' : 'Próximo a agotarse'}</p>
             </div>
           </div>
-          <button onclick="abrirModal(${i.id}, 'entrada')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-medium whitespace-nowrap">
+          <button onclick="abrirModal(${i.id}, 'entrada')" class="px-3 py-1.5 rounded-lg theme-btn-accent text-xs font-medium whitespace-nowrap">
             + Ingresar
           </button>
         </div>`;
@@ -367,7 +472,6 @@
       notify('Lista copiada al portapapeles ✅');
     }
 
-    // Modal Conteo / Entrada
     function abrirModal(id, tipo) {
       const item = insumos.find(x => x.id === id);
       if (!item) return;
@@ -425,7 +529,6 @@
       await cargarTodo();
     }
 
-    // Reportes y Gráfico
     function renderReportes() {
       const dias = Number(document.getElementById('periodo-reporte').value);
       const limite = new Date(Date.now() - dias * 86400000);
@@ -452,11 +555,16 @@
         ? ranking.map(r => `
           <tr>
             <td class="px-4 py-2 font-medium">${r.nombre}</td>
-            <td class="px-4 py-2 text-slate-400">${r.categoria}</td>
+            <td class="px-4 py-2 theme-muted">${r.categoria}</td>
             <td class="px-4 py-2 text-right">${r.total} ${r.unidad}</td>
-            <td class="px-4 py-2 text-right text-sky-400">${r.prom} ${r.unidad}/día</td>
+            <td class="px-4 py-2 text-right font-medium" style="color: var(--accent)">${r.prom} ${r.unidad}/día</td>
           </tr>`).join('')
-        : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Sin salidas registradas en este periodo.</td></tr>`;
+        : `<tr><td colspan="4" class="px-4 py-6 text-center theme-muted">Sin salidas registradas en este periodo.</td></tr>`;
+
+      const styles = getComputedStyle(document.documentElement);
+      const barColor = styles.getPropertyValue('--accent').trim();
+      const tickColor = styles.getPropertyValue('--text-muted').trim();
+      const gridColor = styles.getPropertyValue('--chart-grid').trim();
 
       const ctx = document.getElementById('chart-rotacion').getContext('2d');
       if (chartInstance) chartInstance.destroy();
@@ -468,7 +576,7 @@
           datasets: [{
             label: 'Total salido',
             data: top.map(x => x.total),
-            backgroundColor: '#38bdf8',
+            backgroundColor: barColor,
             borderRadius: 6
           }]
         },
@@ -476,35 +584,34 @@
           responsive: true,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: { ticks: { color: tickColor }, grid: { color: gridColor } }
           }
         }
       });
     }
 
-    // Admin CRUD
     function renderAdmin() {
       document.getElementById('lista-categorias-admin').innerHTML = categorias.map(c => `
-        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+        <div class="flex items-center gap-1.5 theme-btn-soft rounded-xl px-3 py-1.5 text-xs">
           <span>${c.icono} ${c.nombre}</span>
-          <button onclick="eliminarCategoria(${c.id})" class="text-red-400 hover:text-red-300 ml-1" title="Eliminar">✕</button>
+          <button onclick="eliminarCategoria(${c.id})" class="text-red-500 hover:text-red-400 ml-1" title="Eliminar">✕</button>
         </div>`).join('');
 
       document.getElementById('tabla-movimientos').innerHTML = movimientos.slice(0, 30).map(m => {
         const i = insumos.find(x => x.id === m.insumo_id);
         const f = new Date(m.fecha).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
-        const diffColor = Number(m.diferencia) < 0 ? 'text-red-400' : 'text-emerald-400';
+        const diffColor = Number(m.diferencia) < 0 ? 'text-red-500' : 'text-emerald-600';
         return `
         <tr>
-          <td class="px-3 py-2 text-slate-400 whitespace-nowrap">${f}</td>
+          <td class="px-3 py-2 theme-muted whitespace-nowrap">${f}</td>
           <td class="px-3 py-2 font-medium">${i ? i.nombre : '#' + m.insumo_id}</td>
           <td class="px-3 py-2 uppercase">${m.tipo}</td>
           <td class="px-3 py-2 text-right">${m.cantidad_anterior}</td>
           <td class="px-3 py-2 text-right">${m.cantidad_nueva}</td>
           <td class="px-3 py-2 text-right font-semibold ${diffColor}">${m.diferencia > 0 ? '+' : ''}${m.diferencia}</td>
           <td class="px-3 py-2 text-right">
-            <button onclick="eliminarMovimiento(${m.id})" class="text-red-400 hover:text-red-300">Borrar</button>
+            <button onclick="eliminarMovimiento(${m.id})" class="text-red-500 hover:text-red-400">Borrar</button>
           </td>
         </tr>`;
       }).join('');
@@ -578,7 +685,6 @@
       await cargarTodo();
     }
 
-    // Iniciar
     cargarTodo();
   </script>
 </body>
