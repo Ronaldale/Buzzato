@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buzzato — Inventario Heladería</title>
 
-  <!-- Icono de pestaña y pantalla de inicio (sube la imagen como logo.png) -->
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
 
@@ -103,21 +102,24 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 theme-header backdrop-blur px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <img src="logo.png" alt="Buzzato Logo" class="w-9 h-9 rounded-full object-cover border border-[var(--border)] bg-[#F5EEDB]" />
-      <div>
-        <h1 class="font-bold text-lg leading-tight" style="color: var(--accent);">Buzzato</h1>
-        <p class="text-xs theme-muted">Control de Inventario</p>
+  <header class="sticky top-0 z-30 theme-header backdrop-blur px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <img src="logo.png" alt="Buzzato Logo" class="w-9 h-9 rounded-full object-cover border border-[var(--border)] bg-[#F5EEDB] shrink-0" />
+      <div class="truncate">
+        <h1 class="font-bold text-lg leading-tight truncate" style="color: var(--accent);">Buzzato</h1>
+        <p class="text-xs theme-muted truncate">Control de Inventario</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="abrirCargaMasiva()" class="px-3 py-1.5 rounded-lg theme-btn-accent text-xs font-semibold transition">
+        🌙 Carga nocturna
+      </button>
       <button id="btn-tema" onclick="toggleTema()" class="px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-medium transition" title="Cambiar tema">
         🌙 Nocturno
       </button>
       <button onclick="cargarTodo()" class="px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-medium transition">
-        ↻ Actualizar
+        ↻
       </button>
     </div>
   </header>
@@ -141,8 +143,13 @@
     <!-- TAB: INVENTARIO -->
     <section id="tab-inventario" class="space-y-4">
       <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
-        <input id="buscador" type="text" placeholder="Buscar insumo..." oninput="renderInventario()"
-          class="theme-input rounded-xl px-3 py-2 text-sm w-full sm:w-64" />
+        <div class="flex gap-2 w-full sm:w-auto">
+          <input id="buscador" type="text" placeholder="Buscar insumo..." oninput="renderInventario()"
+            class="theme-input rounded-xl px-3 py-2 text-sm flex-1 sm:w-60" />
+          <button onclick="abrirModalInsumo()" class="px-3.5 py-2 rounded-xl theme-btn-accent text-xs font-semibold whitespace-nowrap">
+            + Nuevo insumo
+          </button>
+        </div>
         <div id="filtros-categoria" class="flex gap-1.5 overflow-x-auto pb-1"></div>
       </div>
 
@@ -208,9 +215,12 @@
             class="theme-input rounded-xl px-3 py-2 text-sm" />
           <input id="insumo-minimo" type="number" step="0.01" min="0.01" required placeholder="Stock mínimo"
             class="theme-input rounded-xl px-3 py-2 text-sm" />
-          <div class="sm:col-span-2 lg:col-span-6 flex gap-2">
+          <div class="sm:col-span-2 lg:col-span-6 flex flex-wrap gap-2">
             <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Guardar Insumo</button>
-            <button type="button" onclick="resetFormInsumo()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Cancelar</button>
+            <button type="button" onclick="resetFormInsumo()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Limpiar</button>
+            <button type="button" id="btn-eliminar-form-insumo" onclick="eliminarInsumoActualForm()" class="hidden px-4 py-2 rounded-xl bg-red-700 text-white text-sm font-medium">
+              🗑️ Eliminar producto e historial
+            </button>
           </div>
         </form>
       </div>
@@ -228,7 +238,7 @@
 
       <!-- Historial de Movimientos -->
       <div class="theme-card rounded-2xl p-4 space-y-3">
-        <h3 class="font-semibold text-sm">🕒 Últimos Movimientos</h3>
+        <h3 class="font-semibold text-sm">🕒 Últimos Movimientos (Editar o Borrar)</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
             <thead class="theme-btn-soft uppercase">
@@ -239,7 +249,8 @@
                 <th class="px-3 py-2 text-right">Anterior</th>
                 <th class="px-3 py-2 text-right">Nuevo</th>
                 <th class="px-3 py-2 text-right">Dif.</th>
-                <th class="px-3 py-2 text-right">Acción</th>
+                <th class="px-3 py-2">Nota</th>
+                <th class="px-3 py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody id="tabla-movimientos" class="theme-divider"></tbody>
@@ -249,7 +260,7 @@
     </section>
   </main>
 
-  <!-- Modal Conteo / Entrada -->
+  <!-- Modal Conteo / Entrada individual -->
   <div id="modal-mov" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
     <div class="theme-card rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
       <div>
@@ -269,6 +280,129 @@
         <div class="flex gap-2 justify-end">
           <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Cancelar</button>
           <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Crear / Editar Insumo rápido -->
+  <div id="modal-insumo" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
+    <div class="theme-card rounded-2xl p-5 w-full max-w-md space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-insumo-titulo" class="font-bold text-base">➕ Nuevo Insumo</h3>
+        <button onclick="cerrarModalInsumo()" class="text-sm theme-muted hover:opacity-80">✕</button>
+      </div>
+      <form onsubmit="guardarInsumoModal(event)" class="space-y-3">
+        <input type="hidden" id="m-insumo-id" />
+        <div>
+          <label class="block text-xs theme-muted mb-1">Nombre del insumo</label>
+          <input id="m-insumo-nombre" required placeholder="Ej. Helado Pistacho" class="w-full theme-input rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs theme-muted mb-1">Categoría</label>
+            <select id="m-insumo-categoria" required class="w-full theme-input rounded-xl px-3 py-2 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs theme-muted mb-1">Unidad</label>
+            <input id="m-insumo-unidad" required placeholder="L, Kg, Und..." class="w-full theme-input rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs theme-muted mb-1">Stock actual</label>
+            <input id="m-insumo-stock" type="number" step="0.01" min="0" required class="w-full theme-input rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs theme-muted mb-1">Stock mínimo</label>
+            <input id="m-insumo-minimo" type="number" step="0.01" min="0.01" required class="w-full theme-input rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" onclick="cerrarModalInsumo()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Carga Nocturna Masiva (Todos los productos en una lista) -->
+  <div id="modal-masivo" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-2 sm:p-4">
+    <div class="theme-card rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 theme-header flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-base">🌙 Carga Nocturna de Inventario</h3>
+          <p class="text-xs theme-muted">Llena solo los productos que quieras actualizar y guarda todo de una vez.</p>
+        </div>
+        <button onclick="cerrarCargaMasiva()" class="px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-medium">✕ Cerrar</button>
+      </div>
+
+      <div class="p-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs theme-muted font-medium">Modo:</span>
+          <button id="modo-masivo-conteo" type="button" onclick="setModoMasivo('conteo')"
+            class="px-3 py-1.5 rounded-lg theme-btn-accent text-xs font-semibold">
+            📋 Conteo físico (stock real)
+          </button>
+          <button id="modo-masivo-entrada" type="button" onclick="setModoMasivo('entrada')"
+            class="px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-semibold">
+            ➕ Agregar entrada (sumar)
+          </button>
+        </div>
+
+        <div class="flex gap-2 flex-1 sm:flex-initial">
+          <input id="masivo-buscar" type="text" placeholder="Filtrar producto..." oninput="renderListaMasiva()"
+            class="theme-input rounded-xl px-3 py-1.5 text-xs w-full sm:w-44" />
+          <select id="masivo-cat" onchange="renderListaMasiva()" class="theme-input rounded-xl px-2.5 py-1.5 text-xs"></select>
+        </div>
+      </div>
+
+      <div id="lista-masiva" class="flex-1 overflow-y-auto p-3 space-y-2 theme-divider"></div>
+
+      <div class="p-3 theme-header flex items-center justify-between gap-2">
+        <input id="masivo-nota" placeholder="Nota general (ej. Cierre nocturno jueves)..."
+          class="theme-input rounded-xl px-3 py-2 text-xs flex-1" />
+        <button id="btn-guardar-masivo" onclick="guardarCargaMasiva()"
+          class="px-4 py-2 rounded-xl theme-btn-accent text-xs font-semibold whitespace-nowrap">
+          💾 Guardar cambios
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Movimiento -->
+  <div id="modal-edit-mov" class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
+    <div class="theme-card rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
+      <div>
+        <h3 class="font-bold text-base">✏️ Editar Movimiento</h3>
+        <p id="edit-mov-sub" class="text-xs theme-muted"></p>
+      </div>
+      <form onsubmit="guardarEdicionMovimiento(event)" class="space-y-3">
+        <input type="hidden" id="edit-mov-id" />
+        <div>
+          <label class="block text-xs theme-muted mb-1">Tipo</label>
+          <select id="edit-mov-tipo" class="w-full theme-input rounded-xl px-3 py-2 text-sm">
+            <option value="conteo">conteo</option>
+            <option value="entrada">entrada</option>
+            <option value="ajuste">ajuste</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs theme-muted mb-1">Cantidad Nueva registrada</label>
+          <input id="edit-mov-nueva" type="number" step="0.01" min="0" required
+            class="w-full theme-input rounded-xl px-3 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs theme-muted mb-1">Nota</label>
+          <input id="edit-mov-nota" class="w-full theme-input rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs theme-muted cursor-pointer">
+          <input id="edit-mov-sync-stock" type="checkbox" checked class="rounded" />
+          Actualizar también el stock actual del insumo con este valor
+        </label>
+        <div class="flex gap-2 justify-end pt-1">
+          <button type="button" onclick="cerrarModalEditMov()" class="px-4 py-2 rounded-xl theme-btn-soft text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl theme-btn-accent text-sm font-medium">Actualizar</button>
         </div>
       </form>
     </div>
@@ -305,23 +439,22 @@
     let insumos = [];
     let movimientos = [];
     let categoriaActiva = 'todas';
+    let modoMasivo = 'conteo';
     let chartInstance = null;
 
     function notify(msg, ok = true) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.className = `fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg ${ok ? 'bg-[#6B602F] text-[#F5EEDB]' : 'bg-red-700 text-white'}`;
-      setTimeout(() => el.classList.add('hidden'), 3000);
+      setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
-    // Semáforo continuo (rojo -> amarillo -> verde)
     function colorSemaforo(pct) {
       const clamped = Math.max(0, Math.min(200, pct));
       const hue = clamped <= 100 ? (clamped * 0.45) : 45 + ((clamped - 100) * 0.85);
       return `hsl(${hue}, 78%, 45%)`;
     }
 
-    // Tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const tab = btn.dataset.tab;
@@ -339,7 +472,6 @@
       });
     });
 
-    // Cargar datos
     async function cargarTodo() {
       const [cRes, iRes, mRes] = await Promise.all([
         db.from('categorias').select('*').order('nombre'),
@@ -366,8 +498,10 @@
       cont.innerHTML = `<button onclick="filtrarCat('todas')" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap ${categoriaActiva === 'todas' ? 'theme-btn-accent' : 'theme-btn-soft'}">Todas</button>` +
         categorias.map(c => `<button onclick="filtrarCat(${c.id})" class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap ${categoriaActiva === c.id ? 'theme-btn-accent' : 'theme-btn-soft'}">${c.icono} ${c.nombre}</button>`).join('');
 
-      const sel = document.getElementById('insumo-categoria');
-      sel.innerHTML = categorias.map(c => `<option value="${c.id}">${c.icono} ${c.nombre}</option>`).join('');
+      const opts = categorias.map(c => `<option value="${c.id}">${c.icono} ${c.nombre}</option>`).join('');
+      document.getElementById('insumo-categoria').innerHTML = opts;
+      document.getElementById('m-insumo-categoria').innerHTML = opts;
+      document.getElementById('masivo-cat').innerHTML = `<option value="todas">Todas las categorías</option>` + opts;
     }
 
     function filtrarCat(id) {
@@ -385,7 +519,7 @@
       );
 
       if (!filtrados.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 theme-muted text-sm">No hay insumos registrados aún. Ve a <b>⚙️ Admin</b> para agregar el primero.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-10 theme-muted text-sm">No hay insumos registrados aún. Usa <b>+ Nuevo insumo</b> o ve a <b>⚙️ Admin</b>.</div>`;
         return;
       }
 
@@ -415,15 +549,18 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <div class="grid grid-cols-4 gap-1.5 pt-1">
             <button onclick="abrirModal(${i.id}, 'conteo')" class="px-2 py-1.5 rounded-lg theme-btn-accent text-xs font-medium">
               Contar
             </button>
             <button onclick="abrirModal(${i.id}, 'entrada')" class="px-2 py-1.5 rounded-lg theme-btn-soft text-xs font-medium">
-              + Entrada
+              + Entr.
             </button>
-            <button onclick="editarInsumo(${i.id})" class="px-2 py-1.5 rounded-lg theme-btn-soft text-xs font-medium opacity-85">
+            <button onclick="editarInsumo(${i.id})" class="px-2 py-1.5 rounded-lg theme-btn-soft text-xs font-medium">
               Editar
+            </button>
+            <button onclick="eliminarInsumoCompleto(${i.id})" class="px-2 py-1.5 rounded-lg bg-red-700/20 hover:bg-red-700/30 text-red-500 text-xs font-medium" title="Eliminar producto y todo su historial">
+              Borrar
             </button>
           </div>
         </div>`;
@@ -472,6 +609,7 @@
       notify('Lista copiada al portapapeles ✅');
     }
 
+    // Modal Conteo / Entrada individual
     function abrirModal(id, tipo) {
       const item = insumos.find(x => x.id === id);
       if (!item) return;
@@ -529,6 +667,152 @@
       await cargarTodo();
     }
 
+    // Modal Nuevo Insumo desde pantalla principal
+    function abrirModalInsumo() {
+      document.getElementById('m-insumo-id').value = '';
+      document.getElementById('m-insumo-nombre').value = '';
+      document.getElementById('m-insumo-unidad').value = '';
+      document.getElementById('m-insumo-stock').value = '';
+      document.getElementById('m-insumo-minimo').value = '1';
+      if (categorias.length) document.getElementById('m-insumo-categoria').value = categorias[0].id;
+      document.getElementById('modal-insumo').classList.remove('hidden');
+      document.getElementById('modal-insumo').classList.add('flex');
+      document.getElementById('m-insumo-nombre').focus();
+    }
+
+    function cerrarModalInsumo() {
+      document.getElementById('modal-insumo').classList.add('hidden');
+      document.getElementById('modal-insumo').classList.remove('flex');
+    }
+
+    async function guardarInsumoModal(e) {
+      e.preventDefault();
+      const payload = {
+        nombre: document.getElementById('m-insumo-nombre').value.trim(),
+        categoria_id: Number(document.getElementById('m-insumo-categoria').value),
+        unidad: document.getElementById('m-insumo-unidad').value.trim(),
+        stock_actual: parseFloat(document.getElementById('m-insumo-stock').value),
+        stock_minimo: parseFloat(document.getElementById('m-insumo-minimo').value),
+        actualizado_en: new Date().toISOString()
+      };
+      const { error } = await db.from('insumos').insert([payload]);
+      if (error) return notify('Error creando insumo', false);
+      cerrarModalInsumo();
+      notify('Insumo agregado');
+      await cargarTodo();
+    }
+
+    // Carga Nocturna Masiva (Todos los productos en lista)
+    function abrirCargaMasiva() {
+      document.getElementById('masivo-buscar').value = '';
+      document.getElementById('masivo-cat').value = 'todas';
+      document.getElementById('masivo-nota').value = '';
+      setModoMasivo('conteo');
+      renderListaMasiva();
+      document.getElementById('modal-masivo').classList.remove('hidden');
+      document.getElementById('modal-masivo').classList.add('flex');
+    }
+
+    function cerrarCargaMasiva() {
+      document.getElementById('modal-masivo').classList.add('hidden');
+      document.getElementById('modal-masivo').classList.remove('flex');
+    }
+
+    function setModoMasivo(modo) {
+      modoMasivo = modo;
+      const bConteo = document.getElementById('modo-masivo-conteo');
+      const bEntrada = document.getElementById('modo-masivo-entrada');
+      if (modo === 'conteo') {
+        bConteo.className = 'px-3 py-1.5 rounded-lg theme-btn-accent text-xs font-semibold';
+        bEntrada.className = 'px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-semibold';
+      } else {
+        bEntrada.className = 'px-3 py-1.5 rounded-lg theme-btn-accent text-xs font-semibold';
+        bConteo.className = 'px-3 py-1.5 rounded-lg theme-btn-soft text-xs font-semibold';
+      }
+      renderListaMasiva();
+    }
+
+    function renderListaMasiva() {
+      const q = (document.getElementById('masivo-buscar').value || '').toLowerCase();
+      const cat = document.getElementById('masivo-cat').value;
+      const cont = document.getElementById('lista-masiva');
+
+      const lista = insumos.filter(i =>
+        (cat === 'todas' || String(i.categoria_id) === String(cat)) &&
+        i.nombre.toLowerCase().includes(q)
+      );
+
+      if (!lista.length) {
+        cont.innerHTML = `<div class="p-6 text-center text-xs theme-muted">No hay productos para mostrar.</div>`;
+        return;
+      }
+
+      cont.innerHTML = lista.map(i => `
+        <div class="py-2 px-2 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium truncate">${i.icono || '📦'} ${i.nombre}</p>
+            <p class="text-xs theme-muted">Actual: <b>${i.stock_actual}</b> ${i.unidad} · Mín: ${i.stock_minimo} ${i.unidad}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="number" step="0.01" min="0" data-masivo-id="${i.id}"
+              placeholder="${modoMasivo === 'conteo' ? 'Stock real' : '+ Cantidad'}"
+              class="masivo-input theme-input rounded-xl px-2.5 py-1.5 text-sm w-28 text-right font-semibold" />
+            <span class="text-xs theme-muted w-10 truncate">${i.unidad}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function guardarCargaMasiva() {
+      const inputs = Array.from(document.querySelectorAll('.masivo-input')).filter(el => el.value !== '');
+      if (!inputs.length) return notify('Ingresa al menos una cantidad antes de guardar.', false);
+
+      const btn = document.getElementById('btn-guardar-masivo');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      const notaGeneral = document.getElementById('masivo-nota').value.trim() ||
+        (modoMasivo === 'conteo' ? 'Carga nocturna (conteo)' : 'Carga nocturna (entrada)');
+
+      let guardados = 0;
+      for (const inp of inputs) {
+        const id = Number(inp.dataset.masivoId);
+        const val = parseFloat(inp.value);
+        if (isNaN(val) || val < 0) continue;
+
+        const item = insumos.find(x => x.id === id);
+        if (!item) continue;
+
+        const anterior = Number(item.stock_actual);
+        const nuevo = modoMasivo === 'conteo' ? val : anterior + val;
+        const diferencia = nuevo - anterior;
+
+        const { error: errUp } = await db.from('insumos').update({
+          stock_actual: nuevo,
+          actualizado_en: new Date().toISOString()
+        }).eq('id', id);
+
+        if (!errUp) {
+          await db.from('movimientos').insert([{
+            insumo_id: id,
+            tipo: modoMasivo,
+            cantidad_anterior: anterior,
+            cantidad_nueva: nuevo,
+            diferencia,
+            nota: notaGeneral
+          }]);
+          guardados++;
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = '💾 Guardar cambios';
+      cerrarCargaMasiva();
+      notify(`Se actualizaron ${guardados} producto(s) ✅`);
+      await cargarTodo();
+    }
+
+    // Reportes y Gráfico
     function renderReportes() {
       const dias = Number(document.getElementById('periodo-reporte').value);
       const limite = new Date(Date.now() - dias * 86400000);
@@ -591,6 +875,7 @@
       });
     }
 
+    // Admin CRUD
     function renderAdmin() {
       document.getElementById('lista-categorias-admin').innerHTML = categorias.map(c => `
         <div class="flex items-center gap-1.5 theme-btn-soft rounded-xl px-3 py-1.5 text-xs">
@@ -598,7 +883,7 @@
           <button onclick="eliminarCategoria(${c.id})" class="text-red-500 hover:text-red-400 ml-1" title="Eliminar">✕</button>
         </div>`).join('');
 
-      document.getElementById('tabla-movimientos').innerHTML = movimientos.slice(0, 30).map(m => {
+      document.getElementById('tabla-movimientos').innerHTML = movimientos.slice(0, 50).map(m => {
         const i = insumos.find(x => x.id === m.insumo_id);
         const f = new Date(m.fecha).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
         const diffColor = Number(m.diferencia) < 0 ? 'text-red-500' : 'text-emerald-600';
@@ -610,7 +895,9 @@
           <td class="px-3 py-2 text-right">${m.cantidad_anterior}</td>
           <td class="px-3 py-2 text-right">${m.cantidad_nueva}</td>
           <td class="px-3 py-2 text-right font-semibold ${diffColor}">${m.diferencia > 0 ? '+' : ''}${m.diferencia}</td>
-          <td class="px-3 py-2 text-right">
+          <td class="px-3 py-2 theme-muted max-w-[140px] truncate">${m.nota || '-'}</td>
+          <td class="px-3 py-2 text-right whitespace-nowrap space-x-2">
+            <button onclick="abrirEditarMovimiento(${m.id})" class="underline hover:opacity-80" style="color: var(--accent)">Editar</button>
             <button onclick="eliminarMovimiento(${m.id})" class="text-red-500 hover:text-red-400">Borrar</button>
           </td>
         </tr>`;
@@ -649,6 +936,7 @@
       document.getElementById('insumo-unidad').value = i.unidad;
       document.getElementById('insumo-stock').value = i.stock_actual;
       document.getElementById('insumo-minimo').value = i.stock_minimo;
+      document.getElementById('btn-eliminar-form-insumo').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -656,6 +944,28 @@
       document.getElementById('form-insumo').reset();
       document.getElementById('insumo-id').value = '';
       document.getElementById('titulo-form-insumo').textContent = '➕ Agregar Insumo';
+      document.getElementById('btn-eliminar-form-insumo').classList.add('hidden');
+    }
+
+    async function eliminarInsumoActualForm() {
+      const id = Number(document.getElementById('insumo-id').value);
+      if (!id) return;
+      await eliminarInsumoCompleto(id);
+      resetFormInsumo();
+    }
+
+    async function eliminarInsumoCompleto(id) {
+      const item = insumos.find(x => x.id === id);
+      const nombre = item ? item.nombre : `#${id}`;
+      if (!confirm(`¿Eliminar "${nombre}" junto con TODO su historial de movimientos? Esta acción no se puede deshacer.`)) return;
+
+      // Borramos movimientos primero y luego el insumo
+      await db.from('movimientos').delete().eq('insumo_id', id);
+      const { error } = await db.from('insumos').delete().eq('id', id);
+      if (error) return notify('Error eliminando producto', false);
+
+      notify(`"${nombre}" y su historial eliminados`);
+      await cargarTodo();
     }
 
     async function guardarCategoria(e) {
@@ -677,8 +987,68 @@
       await cargarTodo();
     }
 
+    // Editar y Borrar Movimientos
+    function abrirEditarMovimiento(id) {
+      const m = movimientos.find(x => x.id === id);
+      if (!m) return;
+      const item = insumos.find(x => x.id === m.insumo_id);
+      document.getElementById('edit-mov-id').value = m.id;
+      document.getElementById('edit-mov-sub').textContent = `${item ? item.nombre : 'Insumo'} · Anterior: ${m.cantidad_anterior}`;
+      document.getElementById('edit-mov-tipo').value = m.tipo;
+      document.getElementById('edit-mov-nueva').value = m.cantidad_nueva;
+      document.getElementById('edit-mov-nota').value = m.nota || '';
+      document.getElementById('edit-mov-sync-stock').checked = true;
+      document.getElementById('modal-edit-mov').classList.remove('hidden');
+      document.getElementById('modal-edit-mov').classList.add('flex');
+    }
+
+    function cerrarModalEditMov() {
+      document.getElementById('modal-edit-mov').classList.add('hidden');
+      document.getElementById('modal-edit-mov').classList.remove('flex');
+    }
+
+    async function guardarEdicionMovimiento(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('edit-mov-id').value);
+      const m = movimientos.find(x => x.id === id);
+      if (!m) return;
+
+      const nuevoTipo = document.getElementById('edit-mov-tipo').value;
+      const nuevaCant = parseFloat(document.getElementById('edit-mov-nueva').value);
+      const nuevaNota = document.getElementById('edit-mov-nota').value.trim();
+      const syncStock = document.getElementById('edit-mov-sync-stock').checked;
+
+      const nuevaDif = nuevaCant - Number(m.cantidad_anterior);
+
+      const { error } = await db.from('movimientos').update({
+        tipo: nuevoTipo,
+        cantidad_nueva: nuevaCant,
+        diferencia: nuevaDif,
+        nota: nuevaNota || null
+      }).eq('id', id);
+
+      if (error) return notify('Error editando movimiento', false);
+
+      if (syncStock && m.insumo_id) {
+        const stockFinal = nuevoTipo === 'entrada'
+          ? Number(m.cantidad_anterior) + nuevaCant
+          : nuevaCant;
+        await db.from('insumos').update({
+          stock_actual: stockFinal,
+          actualizado_en: new Date().toISOString()
+        }).eq('id', m.insumo_id);
+      }
+
+      cerrarModalEditMov();
+      notify('Movimiento actualizado');
+      await cargarTodo();
+    }
+
     async function eliminarMovimiento(id) {
-      if (!confirm('¿Borrar este registro del historial?')) return;
+      const m = movimientos.find(x => x.id === id);
+      if (!m) return;
+      if (!confirm('¿Borrar solo este registro del historial?')) return;
+
       const { error } = await db.from('movimientos').delete().eq('id', id);
       if (error) return notify('Error borrando movimiento', false);
       notify('Movimiento eliminado');
